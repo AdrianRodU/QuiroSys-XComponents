@@ -383,3 +383,31 @@ td.x-row--danger {
   flex-direction: column;
   gap: 10px;
 }
+
+// --------------------------------------------------------------------------
+// v2.37.1: cabecera en celular y tablet. Con alto fijo (60 / 80 px) y un subtítulo largo, los botones de la
+// cabecera (guía, refrescar, columnas) se apilaban en vertical y el primero se salía por arriba de la tarjeta.
+// Debajo de 1024 px la cabecera crece con su contenido y los botones quedan en una sola fila, a la derecha.
+// --------------------------------------------------------------------------
+@media (max-width: 1023px) {
+  .x-table-server .x-table-server-title,
+  .x-table-server .x-table-server-title.has-subtitle {
+    height: auto;
+    min-height: 60px;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: 4px;
+
+    > div:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    > div:last-child {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      flex-shrink: 0;
+    }
+  }
+}

@@ -114,6 +114,9 @@ Para pantallas como Seguimiento, donde la tabla es la lista de trabajo del día 
 
 Todo es opcional: las tablas que no lo usan quedan igual. Ver `XTableServer/README.md` y `XStatCard/README.md`.
 
+**v2.37.1**: en celular y tablet (hasta 1023 px) la cabecera de XTableServer crece con el título y deja los botones
+(guía, refrescar, columnas) en una sola fila a la derecha, sin montarse sobre el título. En escritorio no cambia.
+
 ## Estado vacío e insignias (desde v2.36.0)
 
 - **XEmptyState**: el estado vacío de la casa fuera de una tabla (ícono, título, texto y botones), con el aspecto del
