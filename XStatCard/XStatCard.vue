@@ -18,7 +18,7 @@ import XHelpTip from '../XHelpTip/XHelpTip.vue'
 
 defineOptions({ name: 'XStatCard' })
 
-defineProps({
+const props = defineProps({
   title: { type: String, default: '' },
   value: { type: [String, Number], default: null },
   icon: { type: String, default: '' },
@@ -33,11 +33,38 @@ defineProps({
   caption: { type: String, default: '' },
   help: { type: String, default: '' },
   loading: { type: Boolean, default: false },
+  // Clicable (v2.37.0): la tarjeta es un botón (emite `click`, se usa con Enter o espacio) y `active` la marca
+  // como la elegida con el borde del color primario. Así un número puede ser un filtro (XTableServer, filtro
+  // `stat-cards`). Sin `clickable` se ve y se comporta como siempre.
+  clickable: { type: Boolean, default: false },
+  active: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['click'])
+
+function onClick(e) {
+  if (props.clickable) emit('click', e)
+}
+function onKey(e) {
+  if (!props.clickable) return
+  e.preventDefault()
+  emit('click', e)
+}
 </script>
 
 <template>
-  <q-card flat bordered class="x-stat-card">
+  <q-card
+    flat
+    bordered
+    class="x-stat-card"
+    :class="{ 'x-stat-card--clickable': clickable, 'x-stat-card--active': clickable && active }"
+    :role="clickable ? 'button' : undefined"
+    :tabindex="clickable ? 0 : undefined"
+    :aria-pressed="clickable ? String(active) : undefined"
+    @click="onClick"
+    @keydown.enter="onKey"
+    @keydown.space="onKey"
+  >
     <q-card-section class="x-stat-card__body">
       <div class="x-stat-card__head">
         <span v-if="icon" class="x-stat-card__icon" :class="`x-stat-card__icon--${tone}`">
@@ -78,6 +105,25 @@ defineProps({
 <style lang="scss" scoped>
 .x-stat-card {
   height: 100%;
+}
+// Clicable (v2.37.0): borde primario al pasar, con foco y en la elegida. La elegida suma 1 px de borde sin mover
+// el contenido (box-shadow por dentro en vez de un borde más grueso).
+.x-stat-card--clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.x-stat-card--clickable:hover,
+.x-stat-card--clickable:focus-visible {
+  border-color: var(--q-primary);
+  outline: none;
+}
+.x-stat-card--active {
+  border-color: var(--q-primary);
+  box-shadow: inset 0 0 0 1px var(--q-primary);
+}
+.x-stat-card--active .x-stat-card__title {
+  color: var(--x-primary-text, var(--q-primary));
+  font-weight: 600;
 }
 
 .x-stat-card__body {

@@ -19,6 +19,16 @@ Se arma sobre `q-card flat bordered`, así que se ve igual que el resto de las t
 | `help` | String | `''` | Definición del número, en un `XHelpTip` |
 | `loading` | Boolean | `false` | Esqueleto de carga |
 
+## Clicable (v2.37.0)
+
+```vue
+<XStatCard clickable :active="ventana === 'due'" title="Para llamar hoy" :value="84" @click="ventana = 'due'" />
+```
+
+- `clickable`: la tarjeta es un botón (cursor, foco visible, Enter o espacio) y emite `click`.
+- `active`: la elegida, con el borde del color primario y el título en primario.
+- Sin `clickable` se ve y se comporta como siempre. XTableServer la usa en el filtro `stat-cards`.
+
 ## Uso
 
 ```vue

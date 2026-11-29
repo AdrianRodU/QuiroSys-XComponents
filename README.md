@@ -99,6 +99,21 @@ usan:
   ]" />
 ```
 
+## Listas de trabajo en XTableServer (desde v2.37.0)
+
+Para pantallas como Seguimiento, donde la tabla es la lista de trabajo del día (requiere `quirosys/datatable` 2.5.0):
+
+- **Tarjetas de números que filtran** (`Filter::makeStatCards`) y **pestañas con conteo** (`Filter::makeTabs`); los
+  números llegan en `meta.filter_counts`.
+- **Celdas en bloque** (`Cell::composite($lines, 'stack')`, con `XPhoneLink` dentro), textos `title` / `muted` /
+  `accent` y la celda de pasos «N de M» (`Cell::steps`).
+- **Botones con nombre a la vista** en la fila (`Button::inline`), **grupos de filas** (`_group` + `meta.groups`),
+  tono de fila (`x-row--warning`, `--info`, `--danger`), celular en bloque (`mobileConfig.layout = 'stack'`) y el
+  evento `loaded(meta)`.
+- **XStatCard** clicable (`clickable`, `active`, evento `click`).
+
+Todo es opcional: las tablas que no lo usan quedan igual. Ver `XTableServer/README.md` y `XStatCard/README.md`.
+
 ## Estado vacío e insignias (desde v2.36.0)
 
 - **XEmptyState**: el estado vacío de la casa fuera de una tabla (ícono, título, texto y botones), con el aspecto del

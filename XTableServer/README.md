@@ -343,6 +343,54 @@ En dispositivos moviles (`$q.platform.is.mobile || $q.screen.lt.lg`):
 2. **Bottom Sheet**: Al hacer click en una fila, se abre un menu inferior con todas las acciones
 3. **Sin header de tabla**: Se oculta el encabezado para ahorrar espacio
 
+## Lista de trabajo (v2.37.0, requiere quirosys/datatable 2.5.0)
+
+Piezas opcionales para una tabla que es la lista de trabajo del día (la bandeja de Seguimiento del ERP).
+
+### Tarjetas de números y pestañas que son filtros
+
+```php
+->addFilter(Filter::makeStatCards('window', [
+    ['id' => 'due', 'label' => 'Para llamar hoy', 'caption' => 'Vencidos y de hoy.', 'icon' => 'fa-light fa-phone', 'tone' => 'primary'],
+    ['id' => 'scheduled', 'label' => 'Pactados a futuro'],
+], 'due'))
+->addFilter(Filter::makeTabs('origin', [['id' => 'all', 'label' => 'Todos'], ['id' => 'missed', 'label' => 'Faltó o canceló']], 'all')->hideEmpty())
+```
+
+- Las tarjetas (XStatCard clicables) van bajo el título; las pestañas (las de la casa), sobre la tabla.
+- Los números: `meta.filter_counts = ['window' => ['due' => 84, ...], 'origin' => ['all' => 167, ...]]`. Un texto chico
+  calculado: `meta.filter_captions['window']['scheduled']`.
+- `hideEmpty()` oculta las opciones en 0 (salvo la elegida). Con una sola pestaña a la vista, la barra no se pinta.
+- En su opción por defecto no cuentan como "filtro puesto" (vacío de origen vs "sin resultados"); `clearFilters` las
+  vuelve a su opción por defecto.
+
+### Celdas
+
+- `Cell::composite($lines, 'stack')`: cada línea es un bloque (4 px entre líneas, 6 px entre elementos) y el texto se
+  parte. Una línea puede llevar `Cell::component('XPhoneLink', $telefono)`.
+- `Cell::text($texto, variant: 'title' | 'muted' | 'accent')`: frase principal, contexto y «qué hacer» (en el primario,
+  con flecha). Colores por token.
+- `Cell::steps($n, $max, $caption, $empty)`: «N de M» con su barra; ámbar en el penúltimo, rojo en el último.
+
+### Acciones con nombre a la vista
+
+`Button::make()->...->inline('primary' | 'outline')`, dentro o fuera de un grupo: como máximo dos se pintan como
+XButton con su etiqueta antes del ⋮; el ⋮ los omite y limpia los separadores sobrantes. Lo pinta `XRowActions`
+(escritorio, grupos y celular).
+
+### Grupos de filas
+
+Cada fila con `'_group' => 'prio'` y en la respuesta
+`meta.groups = ['prio' => ['number' => 1, 'title' => '…', 'note' => '…', 'tone' => 'warning'], 'rest' => [...]]`:
+XTableServer pone una fila de título cuando cambia el grupo (escritorio sin selección y celular en bloque). Sin
+`meta.groups`, la tabla se pinta como siempre.
+
+### Tono de fila, celular y evento
+
+- `_row_class`: `x-row--warning`, `x-row--info` o `x-row--danger` (tokens; en claro y oscuro).
+- `getMobileConfig()` con `'layout' => 'stack'`: en celular la fila se apila completa, con las acciones con nombre abajo.
+- `@loaded="(meta) => …"`: cada página recibida, con su `meta`.
+
 ## Componentes Internos
 
 - `XCellColumnRenderer.vue` - Renderiza celdas en vista desktop

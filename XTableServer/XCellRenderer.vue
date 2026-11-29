@@ -1,5 +1,12 @@
 <script setup>
 import XBadge from '../XBadge/XBadge.vue';
+// Solo lectura dentro de una celda compuesta en bloque (v2.37.0): el teléfono con WhatsApp.
+import XPhoneLink from '../XPhoneLink/XPhoneLink.vue';
+
+defineOptions({ name: 'XCellRenderer' });
+
+// Componentes de solo lectura que una línea de Cell::composite(..., 'stack') puede llevar.
+const READONLY_COMPONENTS = { XPhoneLink };
 
 defineProps({
   cell: {type: [Object, String, Number, Boolean], default: null}
@@ -25,8 +32,24 @@ const dataColorStyle = (c) => ({ '--x-data-color': c, color: 'var(--x-data-color
 
   <!-- 2. El resto de lógica SOLO para objetos -->
   <template v-else>
+    <!-- COMPOSITE EN BLOQUE (v2.37.0, Cell::composite($lines, 'stack')): cada línea es un bloque con 4 px
+         entre líneas y 6 px entre sus elementos; el texto se parte (la celda deja de ser de una sola línea). -->
+    <div v-if="cell.type_input === 'composite' && cell.layout === 'stack'" class="x-cell-stack">
+      <div v-for="(line, i) in cell.lines" :key="i" class="x-cell-stack__line">
+        <template v-for="(el, j) in line" :key="j">
+          <component
+            v-if="el && el.type_input === 'component' && READONLY_COMPONENTS[el.component]"
+            :is="READONLY_COMPONENTS[el.component]"
+            :model-value="el.modelValue"
+            v-bind="el.props"
+          />
+          <x-cell-renderer v-else :cell="el" @cell-action="emit('cell-action', $event)"/>
+        </template>
+      </div>
+    </div>
+
     <!-- COMPOSITE (varias líneas o elementos en línea) -->
-    <template v-if="cell.type_input === 'composite'">
+    <template v-else-if="cell.type_input === 'composite'">
       <template v-for="(line, i) in cell.lines" :key="i">
         <template v-for="(el, j) in line" :key="j">
           <x-cell-renderer :cell="el" @cell-action="emit('cell-action', $event)"/>
@@ -41,6 +64,30 @@ const dataColorStyle = (c) => ({ '--x-data-color': c, color: 'var(--x-data-color
         <span>{{ line }}</span><br v-if="i < cell.value.length - 1"/>
       </template>
     </template>
+
+    <!-- TEXTO CON VARIANTE DE LA CASA (v2.37.0): title, muted o accent (con flecha), colores por token -->
+    <span v-else-if="cell.type_input === 'text' && cell.variant"
+          :class="['x-cell-text', `x-cell-text--${cell.variant}`]">
+      <q-icon v-if="cell.variant === 'accent'" name="fa-solid fa-arrow-right" size="12px" class="x-cell-text__arrow"/>
+      <span>{{ cell.value }}</span>
+    </span>
+
+    <!-- PASOS (v2.37.0, Cell::steps): "N de M" con su barra; ámbar en el penúltimo, rojo en el último -->
+    <div v-else-if="cell.type_input === 'steps'" class="x-cell-steps">
+      <template v-if="cell.value > 0 || !cell.empty">
+        <div class="x-cell-steps__label">{{ cell.value }} de {{ cell.max }}</div>
+        <div class="x-cell-steps__bar" role="img" :aria-label="`${cell.value} de ${cell.max}`">
+          <span v-for="i in cell.max" :key="i"
+                :class="{
+                  'is-on': i <= cell.value,
+                  'is-warn': cell.value === cell.max - 1,
+                  'is-full': cell.value >= cell.max,
+                }"/>
+        </div>
+      </template>
+      <div v-else class="x-cell-steps__label x-cell-steps__label--empty">{{ cell.empty }}</div>
+      <div v-if="cell.caption" class="x-cell-steps__caption">{{ cell.caption }}</div>
+    </div>
 
     <!-- TEXTO (con estilos) -->
     <span v-else-if="cell.type_input === 'text'"
@@ -142,6 +189,87 @@ const dataColorStyle = (c) => ({ '--x-data-color': c, color: 'var(--x-data-color
 </template>
 
 <style scoped>
+/* Celda compuesta en bloque (v2.37.0). La celda de la tabla es de una sola línea (nowrap): aquí se parte. */
+.x-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: normal;
+  min-width: 0;
+}
+.x-cell-stack__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* Dentro del bloque, el espaciado lo da el gap: XBadge trae margen 0 y los demás sus q-mx-xs. */
+.x-cell-stack__line > :deep(.q-mx-xs) {
+  margin-left: 0;
+  margin-right: 0;
+}
+.x-cell-text--title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--x-text, #0f172a);
+}
+.x-cell-text--muted {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--x-text-muted, #64748b);
+}
+.x-cell-text--accent {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--x-primary-text, var(--q-primary));
+}
+.x-cell-text__arrow {
+  flex-shrink: 0;
+}
+.x-cell-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: normal;
+}
+.x-cell-steps__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--x-text, #0f172a);
+}
+.x-cell-steps__label--empty {
+  color: var(--x-text-muted, #64748b);
+}
+.x-cell-steps__bar {
+  display: flex;
+  gap: 3px;
+}
+.x-cell-steps__bar span {
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--x-border, #e2e8f0);
+}
+.x-cell-steps__bar span.is-on {
+  background: var(--q-primary);
+}
+.x-cell-steps__bar span.is-on.is-warn {
+  background: var(--q-warning);
+}
+.x-cell-steps__bar span.is-on.is-full {
+  background: var(--q-negative);
+}
+.x-cell-steps__caption {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--x-text-muted, #64748b);
+}
 .x-cell-image {
   display: flex;
   align-items: center;

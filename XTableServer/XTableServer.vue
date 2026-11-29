@@ -18,6 +18,8 @@ import XDialog from '../XDialog/XDialog.vue'
 import XDnd from '../XDnd/XDnd.vue'
 import XButton from '../XButton/XButton.vue'
 import XLoading from '../XLoading/XLoading.vue'
+import XStatCard from '../XStatCard/XStatCard.vue'
+import XRowActions from './XRowActions.vue'
 import { useDataStore } from 'stores/data.js'
 
 const dataStore = useDataStore()
@@ -34,7 +36,8 @@ const props = defineProps({
 
 const { proxy } = getCurrentInstance()
 const $q = useQuasar()
-const emit = defineEmits(['actions', 'ready', 'selection-change', 'bulk-action'])
+// loaded (v2.37.0): cada página recibida, con su `meta` (contadores propios de la página sin interceptores).
+const emit = defineEmits(['actions', 'ready', 'selection-change', 'bulk-action', 'loaded'])
 
 // --- Bulk actions config (viene del backend en initTableBase) ---
 const bulkActions = ref([])
@@ -238,6 +241,36 @@ const noDataIcon = ref('fa-light fa-inbox')
 const filters = ref([])
 const appliedFilters = ref({})
 
+// ── Filtros que se ven como tarjetas de números y como pestañas (v2.37.0; quirosys/datatable 2.5.0) ──
+// Sus números y textos llegan con cada página: meta.filter_counts[<filtro>][<opción>] y meta.filter_captions.
+const CHOICE_TYPES = ['stat-cards', 'tabs']
+const filterCounts = ref({})
+const filterCaptions = ref({})
+const statFilters = computed(() => filters.value.filter((f) => f.type === 'stat-cards'))
+const tabFilters = computed(() => filters.value.filter((f) => f.type === 'tabs'))
+// Los del formulario de siempre (input, select, período...).
+const formFilters = computed(() => filters.value.filter((f) => !CHOICE_TYPES.includes(f.type)))
+const countOf = (f, o) => filterCounts.value?.[f.name]?.[o.id]
+const captionOf = (f, o) => filterCaptions.value?.[f.name]?.[o.id] ?? o.caption ?? ''
+// hideEmpty: sin las opciones en 0, salvo la elegida (si no, al elegirla desaparecería).
+const choiceOptions = (f) =>
+  (f.options || []).filter((o) => !f.hideEmpty || String(f.value) === String(o.id) || Number(countOf(f, o) || 0) > 0)
+function setChoice(f, id) {
+  if (String(f.value) === String(id)) return
+  f.value = id
+  filterData()
+}
+
+// ── Grupos de filas (v2.37.0): fila de título cuando cambia `_group`; títulos en meta.groups ──
+const rowGroups = ref({})
+const hasGroups = computed(() => Object.keys(rowGroups.value || {}).length > 0)
+function groupStart(index) {
+  const r = rows.value[index]
+  if (!r || !r._group || !rowGroups.value?.[r._group]) return null
+  if (index > 0 && rows.value[index - 1]?._group === r._group) return null
+  return rowGroups.value[r._group]
+}
+
 const columnOptions = ref([])
 const columnVisibleOptions = ref([])
 const lockedColumns = ref([])
@@ -265,6 +298,8 @@ const isMobileView = computed(() => $q.platform.is.mobile || $q.screen.lt.lg)
  */
 const hasActiveFilters = computed(() => {
   return filters.value.some(f => {
+    // Tarjetas y pestañas en su opción de siempre no son "un filtro puesto".
+    if (CHOICE_TYPES.includes(f.type)) return String(f.value ?? '') !== String(f.default ?? '')
     if (f.value !== null && f.value !== undefined && f.value !== '' && f.value !== 'all') return true
     if (f.dateStart || f.dateEnd) return true
     if (f.monthStart || f.monthEnd) return true
@@ -707,6 +742,10 @@ const fetchData = async () => {
     pagination.value.sortBy = response.data.meta.sort_by
     pagination.value.descending = response.data.meta.descending
     unfilteredTotal.value = response.data.meta.unfiltered_total ?? null
+    filterCounts.value = response.data.meta.filter_counts || {}
+    filterCaptions.value = response.data.meta.filter_captions || {}
+    rowGroups.value = response.data.meta.groups || {}
+    emit('loaded', response.data.meta)
   } catch (err) {
     error.value = err.message
   } finally {
@@ -878,7 +917,7 @@ const setFilterValues = (savedFilters) => {
 /** Limpia todos los filtros (value + rangos de fecha/mes) y re-fetch. */
 function clearFilters() {
   filters.value.forEach(f => {
-    f.value = f.includeAllOption ? 'all' : null
+    f.value = CHOICE_TYPES.includes(f.type) ? f.default : (f.includeAllOption ? 'all' : null)
     f.dateStart = null
     f.dateEnd = null
     f.monthStart = null
@@ -1028,9 +1067,27 @@ defineExpose({ filterData, getFilterValues, setFilterValues, clearFilters, clear
       </div>
     </q-card-section>
 
-    <q-card-section v-if="initialLoadDone && filters.length > 0 && !isTrulyEmpty" class="q-py-md">
+    <!-- Tarjetas de números que son el filtro (v2.37.0, Filter::makeStatCards) -->
+    <q-card-section v-for="sf in (initialLoadDone && !isTrulyEmpty ? statFilters : [])" :key="'sc-' + sf.name"
+                    class="q-pb-none x-table-stat-cards">
+      <x-stat-card
+        v-for="o in choiceOptions(sf)"
+        :key="o.id"
+        clickable
+        :active="String(sf.value) === String(o.id)"
+        :title="o.label"
+        :value="countOf(sf, o) ?? null"
+        :caption="captionOf(sf, o)"
+        :icon="o.icon || ''"
+        :tone="o.tone || 'primary'"
+        :loading="loading && countOf(sf, o) === undefined"
+        @click="setChoice(sf, o.id)"
+      />
+    </q-card-section>
+
+    <q-card-section v-if="initialLoadDone && formFilters.length > 0 && !isTrulyEmpty" class="q-py-md">
       <div class="row q-col-gutter-md">
-        <div v-for="filter in filters" :key="filter.name" :class="filter.class">
+        <div v-for="filter in formFilters" :key="filter.name" :class="filter.class">
           <!-- clearable: la "x" solo aparece con texto; limpiar dispara la
                recarga igual que escribir (pedido de Adrián 2026-09-07). -->
           <x-input
@@ -1091,6 +1148,34 @@ defineExpose({ filterData, getFilterValues, setFilterValues, clearFilters, clear
         </div>
       </div>
     </q-card-section>
+
+    <!-- Pestañas que son el filtro (v2.37.0, Filter::makeTabs): las de la casa, con su conteo aparte -->
+    <template v-if="initialLoadDone && !isTrulyEmpty">
+      <!-- Con una sola pestaña a la vista (p. ej. una lista sin motivos) la barra no aporta: no se pinta. -->
+      <div v-for="tf in tabFilters.filter((t) => choiceOptions(t).length > 1)" :key="'tb-' + tf.name" class="x-table-tabs">
+        <q-tabs
+          :model-value="tf.value"
+          dense
+          align="left"
+          no-caps
+          inline-label
+          outside-arrows
+          mobile-arrows
+          indicator-color="primary"
+          active-color="primary"
+          @update:model-value="(v) => setChoice(tf, v)"
+        >
+          <q-tab v-for="o in choiceOptions(tf)" :key="o.id" :name="o.id" :icon="o.icon || undefined">
+            <span class="x-table-tab">
+              <span>{{ o.label }}</span>
+              <span v-if="countOf(tf, o) !== undefined" class="x-table-tab__count"
+                    :class="{ 'x-table-tab__count--active': String(tf.value) === String(o.id) }">{{ countOf(tf, o) }}</span>
+            </span>
+          </q-tab>
+        </q-tabs>
+        <q-separator />
+      </div>
+    </template>
 
     <!-- MOBILE HEADER (mismo estilo que thead de la tabla) -->
     <div v-if="initialLoadDone && isMobileView && !isEmpty && !error" class="x-table-mobile-header">
@@ -1180,8 +1265,52 @@ defineExpose({ filterData, getFilterValues, setFilterValues, clearFilters, clear
         </q-tr>
       </template>
 
+      <!-- GRUPOS DE FILAS (v2.37.0): fila de título cuando cambia `_group` (escritorio, sin selección) -->
+      <template v-if="hasGroups && !isSelectable && !isMobileView" v-slot:body="props">
+        <q-tr v-if="groupStart(props.rowIndex)" class="x-table-group-row" no-hover>
+          <q-td colspan="100%">
+            <div class="x-table-group" :class="`x-table-group--${groupStart(props.rowIndex).tone || 'neutral'}`">
+              <span v-if="groupStart(props.rowIndex).number" class="x-table-group__num">{{ groupStart(props.rowIndex).number }}</span>
+              <span class="x-table-group__title">{{ groupStart(props.rowIndex).title }}</span>
+              <span v-if="groupStart(props.rowIndex).note" class="x-table-group__note">{{ groupStart(props.rowIndex).note }}</span>
+            </div>
+          </q-td>
+        </q-tr>
+        <q-tr :props="props" :class="props.row._row_class">
+          <q-td v-for="col in props.cols" :key="col.name" :props="props">
+            <x-row-actions v-if="col.name === 'actions'" :row="props.row" @action="(b) => performAction(b, props.row)" />
+            <x-cell-column-renderer v-else :cell="col.value" :row="props.row" @refresh="fetchData" @loading="val => loading = val" @cell-action="(a) => onCellAction(a, props.row)" />
+          </q-td>
+        </q-tr>
+      </template>
+
+      <!-- MOBILE EN BLOQUE (v2.37.0, mobileConfig.layout = 'stack'): la fila completa apilada, sin cortar texto,
+           con las acciones con nombre abajo; el título de su grupo, si cambia -->
+      <template v-if="isMobileView && mobileConfig.layout === 'stack'" v-slot:body="props">
+        <q-tr v-if="groupStart(props.rowIndex)" class="x-table-group-row" no-hover>
+          <q-td colspan="100%">
+            <div class="x-table-group" :class="`x-table-group--${groupStart(props.rowIndex).tone || 'neutral'}`">
+              <span v-if="groupStart(props.rowIndex).number" class="x-table-group__num">{{ groupStart(props.rowIndex).number }}</span>
+              <span class="x-table-group__title">{{ groupStart(props.rowIndex).title }}</span>
+            </div>
+          </q-td>
+        </q-tr>
+        <q-tr :props="props" :class="props.row._row_class" class="x-table-stack-row">
+          <q-td colspan="100%">
+            <div class="x-table-stack">
+              <template v-for="col in props.cols" :key="col.name">
+                <div v-if="col.name !== 'actions'" class="x-table-stack__cell">
+                  <x-cell-column-renderer :cell="col.value" :row="props.row" @refresh="fetchData" @loading="val => loading = val" @cell-action="(a) => onCellAction(a, props.row)" />
+                </div>
+              </template>
+              <x-row-actions stacked :row="props.row" @action="(b) => performAction(b, props.row)" />
+            </div>
+          </q-td>
+        </q-tr>
+      </template>
+
       <!-- MOBILE VIEW: Vista compacta con una sola fila -->
-      <template v-if="isMobileView" v-slot:body="props">
+      <template v-if="isMobileView && mobileConfig.layout !== 'stack'" v-slot:body="props">
         <q-tr
           class="cursor-pointer x-table-mobile-row"
           :class="props.row._row_class"
@@ -1230,7 +1359,7 @@ defineExpose({ filterData, getFilterValues, setFilterValues, clearFilters, clear
       </template>
 
       <!-- DESKTOP VIEW: Renderizado normal -->
-      <template v-else v-slot:body-cell="props">
+      <template v-else-if="!isMobileView && (!hasGroups || isSelectable)" v-slot:body-cell="props">
         <q-td :props="props" :class="props.row._row_class">
           <x-cell-column-renderer :cell="props.value" :row="props.row" @refresh="fetchData" @loading="val => loading = val" @cell-action="(a) => onCellAction(a, props.row)" />
         </q-td>
@@ -1238,51 +1367,7 @@ defineExpose({ filterData, getFilterValues, setFilterValues, clearFilters, clear
 
       <template v-if="!isMobileView" v-slot:body-cell-actions="props">
         <q-td :props="props">
-          <template v-for="(action, idx) in (props.row.actions || []).filter(Boolean)" :key="idx">
-            <q-btn
-              v-if="
-                action.type === 'group' &&
-                Array.isArray(action.buttons) &&
-                action.buttons.length > 0
-              "
-              flat
-              round
-              no-caps
-              :size="action.size"
-              :icon="action.icon"
-            >
-              <q-menu auto-close>
-                <q-list>
-                  <template v-for="(subBtn, j) in (action.buttons || []).filter(Boolean)" :key="j">
-                    <q-separator v-if="subBtn.type === 'separator'" />
-                    <q-item v-else clickable @click="performAction(subBtn, props.row)">
-                      <q-item-section avatar style="min-width: 32px !important">
-                        <q-icon :name="subBtn.icon" size="20px" :color="subBtn.color" />
-                      </q-item-section>
-                      <q-item-section>
-                        <div class="x-menu-item-label" :title="subBtn.label">
-                          {{ subBtn.label }}
-                        </div>
-                      </q-item-section>
-                    </q-item>
-                  </template>
-                </q-list>
-              </q-menu>
-            </q-btn>
-
-            <q-btn
-              v-else
-              :icon="action.icon"
-              :label="action.label"
-              :color="action.color"
-              :disable="action.disable"
-              :size="action.size"
-              :title="action.tooltip"
-              flat
-              round
-              @click="performAction(action, props.row)"
-            />
-          </template>
+          <x-row-actions :row="props.row" @action="(b) => performAction(b, props.row)" />
         </q-td>
       </template>
 
