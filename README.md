@@ -117,6 +117,13 @@ Todo es opcional: las tablas que no lo usan quedan igual. Ver `XTableServer/READ
 **v2.37.1**: en celular y tablet (hasta 1023 px) la cabecera de XTableServer crece con el título y deja los botones
 (guía, refrescar, columnas) en una sola fila a la derecha, sin montarse sobre el título. En escritorio no cambia.
 
+## Tarjetas de opción con teclado (desde v2.38.0)
+
+**XOptionCard** / **XOptionCardGroup** funcionan como un grupo de radios: Tab entra por la tarjeta elegida, las
+flechas pasan a otra y la eligen, Enter o Espacio eligen la que tiene el foco, y el foco del teclado se ve con un anillo
+del color primario. Con `role="radiogroup"` / `role="radio"` y `aria-checked` para el lector de pantalla. Sin cambios
+para quien las usa con el mouse. Ver `XOptionCard/README.md`.
+
 ## Estado vacío e insignias (desde v2.36.0)
 
 - **XEmptyState**: el estado vacío de la casa fuera de una tabla (ícono, título, texto y botones), con el aspecto del
@@ -130,7 +137,7 @@ Todo es opcional: las tablas que no lo usan quedan igual. Ver `XTableServer/READ
 
 Más de 40 componentes con prefijo `X*`, entre ellos:
 
-- **Formularios**: XInput, XInputNumeric, XInputOtp, XInputPhone (teléfono con código de país), XInputSearchPerson, XSelect, XTreeSelect, XDatepicker, XCheckbox, XToggle, XButtonToggle (opciones en grupo o en píldoras), XSlider, XFile, XImageUpload, XImageCropperUpload
+- **Formularios**: XInput, XInputNumeric, XInputOtp, XInputPhone (teléfono con código de país), XInputSearchPerson, XSelect, XTreeSelect, XDatepicker, XCheckbox, XToggle, XButtonToggle (opciones en grupo o en píldoras), XOptionCard / XOptionCardGroup (elegir una opción con tarjetas; teclado como radios), XSlider, XFile, XImageUpload, XImageCropperUpload
 - **Tablas**: XTable (local; grupos de columnas, columnas fijas y fila de total para informes), XTableServer (server-side con filtros, exportación Excel y persistencia de columnas), XTableCard
 - **Diálogos y feedback**: XDialog, XDialogAction, XNotify, XLoading, XBanner, XHelpTip, XCallout, XSaveBar (barra de guardado pegada arriba: estado, Descartar y Guardar), XEmptyState (estado vacío fuera de una tabla)
 - **Visualización**: XChart, XBadge, XCard, XLineageTree, XTracking, XPdfPreview, XPdfViewer, XImageViewer, XPhoneLink (teléfono con bandera y WhatsApp), XFieldCheck (el check verde de los campos con valor)
