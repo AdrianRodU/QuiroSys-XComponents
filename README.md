@@ -84,11 +84,13 @@ usan:
 - **`mobile-below`**: desde qué ancho pasa a tarjetas (`sm`, `md`, `lg` o `xl`). Sin la prop, como siempre: celular,
   tablet o bajo 1440 px. El slot `mobile-row` dibuja la tarjeta entera.
 - **`compact`**: celdas de 7 × 10 px y números de ancho fijo.
+- **`sticky-header`** (desde v2.39.0): la tabla se desplaza dentro de `max-height` (por defecto `70vh`) y la cabecera,
+  con sus grupos, queda siempre a la vista. Las columnas fijas siguen igual; en las tarjetas no aplica.
 - Columnas con `help` ("?" en la cabecera), y slots `top-row` y `bottom-row` para filas propias.
 - `@row-click` también en escritorio (antes solo en las tarjetas), con la mano al pasar y con Enter desde el teclado.
 
 ```vue
-<x-table compact mobile-below="md" row-key="key" :rows="rows" :summary="totals" @row-click="openPerson"
+<x-table compact sticky-header mobile-below="md" row-key="key" :rows="rows" :summary="totals" @row-click="openPerson"
   :header-groups="[{ label: 'R2 / RV2', columns: ['r2_closes', 'r2_rate', 'r2_amount'], help: 'Cierres, tasa y monto' }]"
   :columns="[
     { name: 'name', label: 'Persona', field: 'name', align: 'left', sticky: 'left' },

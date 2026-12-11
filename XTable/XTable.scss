@@ -234,6 +234,21 @@
   }
 }
 
+// Cabecera fija (v2.39.0): la tabla se desplaza dentro de su alto máximo y la cabecera queda arriba. Se fija el <thead>
+// entero, así las dos filas de los grupos van juntas sin medir alturas; cada celda lleva fondo para tapar lo que pasa.
+.x-table.x-table--sticky-header .q-table__middle {
+  max-height: var(--x-table-max-height, 70vh);
+  overflow: auto;
+}
+.x-table.x-table--sticky-header .q-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.x-table.x-table--sticky-header .q-table thead th {
+  background: var(--x-surface, #fff);
+}
+
 // Compacto: muchas columnas de números en poco ancho
 .x-table.x-table--compact .q-table {
   th,

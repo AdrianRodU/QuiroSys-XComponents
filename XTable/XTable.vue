@@ -148,6 +148,19 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  /**
+   * Cabecera fija (v2.39.0): la tabla se desplaza dentro de `max-height` y la cabecera entera (también las dos filas de
+   * `header-groups`) queda a la vista. Las columnas fijas siguen igual. En las tarjetas (celular) no aplica.
+   */
+  stickyHeader: {
+    type: Boolean,
+    default: false,
+  },
+  /** Alto máximo de la tabla con `sticky-header` (cualquier medida CSS). Por defecto, el 70 % de la pantalla. */
+  maxHeight: {
+    type: String,
+    default: '70vh',
+  },
 })
 
 // Helper para resolver la clase de fila
@@ -372,7 +385,12 @@ defineExpose({ clearSearch, closeMobileActions })
 </script>
 
 <template>
-  <q-card class="x-table" :class="{ 'x-table--no-border': noBorder, 'x-table--compact': compact }" :flat="flat">
+  <q-card
+    class="x-table"
+    :class="{ 'x-table--no-border': noBorder, 'x-table--compact': compact, 'x-table--sticky-header': stickyHeader && !isMobileView }"
+    :style="stickyHeader && !isMobileView ? { '--x-table-max-height': maxHeight } : null"
+    :flat="flat"
+  >
     <!-- Header opcional (title + search + buttons) -->
     <q-card-section v-if="hasHeaderSlot" class="x-table__header q-py-sm">
       <div class="x-table__header-content">
