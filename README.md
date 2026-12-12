@@ -40,6 +40,9 @@ Quasar activa el modo oscuro con la clase `body--dark`. Sus colores viven en un 
 - **Las clases de color de Quasar se adaptan solas**: `bg-white`, `bg-grey-1..4`, `text-grey-5..10`, los fondos suaves
   `bg-<color>-1..3` y los textos `text-<color>-7..10` se remapean en `tokens.scss` a la superficie, el texto y un tinte
   del color. Una pantalla que usa esas clases como roles no necesita nada más.
+- **Tinte opaco** (`x-tint-solid`, desde v2.40.0): en oscuro ese tinte es transparente, y lo que va montado sobre una
+  grilla (las citas de la agenda ocupan varias filas) deja ver las líneas de debajo. Con `x-tint-solid` junto a
+  `bg-<color>-1..3` (o `-11`) el tinte se mezcla con `--x-surface` y queda opaco, con el mismo color. En claro no cambia nada.
 - **Campos**: XInput, XSelect y XInputNumeric usan `bg-color="x-field"` por defecto (blanco en claro, el fondo de campo
   en oscuro). No pasar `bg-color="white"`.
 - **Logos que sube cada empresa**: en oscuro, `x-logo-plate` los pone sobre una placa clara (un anillo de sombra: no

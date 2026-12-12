@@ -27,6 +27,8 @@
 //            (placa clara detrás de los logos que sube cada empresa: clases x-logo-plate y x-logo-white)
 // Datos      x-data-color + --x-data-color: colores que vienen de los datos (marca de una procedencia, color de un
 //            tipo), aclarados en oscuro si son oscuros
+// Sólido     x-tint-solid: en oscuro, un fondo suave de Quasar (bg-*-1 a 3, bg-*-11) se pinta OPACO (el tinte mezclado con
+//            --x-surface) y no transparente: para lo que se monta sobre una grilla, como las citas de la agenda (v2.40.0)
 // ==========================================================================
 @use 'sass:color';
 
@@ -213,6 +215,12 @@ $x-not-probe: ':not(:where(.invisible))';
     }
     // El acento claro (A100) también es un fondo suave.
     .bg-#{$name}-11 { background-color: #{rgba($base, 0.14)} !important; }
+    // x-tint-solid (v2.40.0): el mismo tinte, pero opaco (mezclado con la superficie). Lo que va sobre una grilla (las
+    // citas de la agenda ocupan varias filas) dejaba ver las líneas y las franjas de debajo. Más específico que la regla
+    // de arriba, así gana sin tocar el resto de pantallas.
+    .x-tint-solid.bg-#{$name}-1, .x-tint-solid.bg-#{$name}-11 { background-color: color-mix(in srgb, #{$base} 14%, var(--x-surface)) !important; }
+    .x-tint-solid.bg-#{$name}-2 { background-color: color-mix(in srgb, #{$base} 20%, var(--x-surface)) !important; }
+    .x-tint-solid.bg-#{$name}-3 { background-color: color-mix(in srgb, #{$base} 28%, var(--x-surface)) !important; }
   }
 
   // XBanner pinta la advertencia con bg-yellow-7, que el proyecto redefine como un amarillo claro (en Quasar es un
