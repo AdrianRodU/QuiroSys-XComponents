@@ -182,9 +182,12 @@ async function handleRemoteFilter(val, update, abort) {
 
   // 1) Enforce min chars
   if (props.enforceMinChars && str.length < props.minChars) {
+    // Vaciar SOLO si hay algo: en el celular el buscador se abre vacío y en su propia ventana, y un arreglo nuevo en
+    // cada llamada volvía a dibujar el select, que volvía a pedir el filtro, sin fin. En desarrollo Vue corta a las 100
+    // vueltas; compilado, la pantalla se congelaba (v2.40.1, 18/12/2026: «Nueva cita» en el celular).
     if (!props.preserveResults) {
-      remoteOptions.value = [];
-      localFilteredOptions.value = null;
+      if (remoteOptions.value.length) remoteOptions.value = [];
+      if (localFilteredOptions.value !== null) localFilteredOptions.value = null;
     }
     abort && abort();
     update();
